@@ -102,4 +102,32 @@ impl Graph {
 
         self.nodes.len() - 1
     }
+
+    pub fn backward(&mut self, out: usize) {
+        self.nodes[out].grad = 1.0;
+        let out_grad = self.grad(out);
+        match self.op(out) {
+            Op::None => {}
+            Op::Add => {
+                let this = self.nodes[out].prev[0];
+                let other = self.nodes[out].prev[1];
+                self.nodes[this].grad += out_grad;
+                self.nodes[other].grad += out_grad;
+            }
+            Op::Mul => {
+                let this = self.nodes[out].prev[0];
+                let other = self.nodes[out].prev[1];
+                self.nodes[this].grad += self.data(other) * out_grad;
+                self.nodes[other].grad += self.data(this) * out_grad;
+            }
+            Op::Pow(exp) => {
+                let this = self.nodes[out].prev[0];
+                self.nodes[this].grad += (exp * self.data(this).powf(exp - 1.0)) * out_grad;
+            }
+            Op::ReLU => {
+                let this = self.nodes[out].prev[0];
+                self.nodes[this].grad += if self.data(out) > 0.0 { out_grad } else { 0.0 };
+            }
+        };
+    }
 }
