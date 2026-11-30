@@ -21,7 +21,7 @@ fn graph_new_value() {
 }
 
 #[test]
-fn graph_add_sums_data() {
+fn graph_add() {
     let mut g = Graph::new();
     let a = g.new_value(1.0);
     let b = g.new_value(2.0);
@@ -32,4 +32,49 @@ fn graph_add_sums_data() {
     assert_eq!(g.prev(c), vec![a, b]);
     assert_eq!(g.op(c), Op::Add);
     assert_eq!(c, 2);
+}
+
+#[test]
+fn graph_mul() {
+    let mut g = Graph::new();
+    let a = g.new_value(2.0);
+    let b = g.new_value(3.0);
+    let c = g.mul(a, b);
+
+    assert_eq!(g.data(c), 6.0);
+    assert_eq!(g.grad(c), 0.0);
+    assert_eq!(g.prev(c), vec![a, b]);
+    assert_eq!(g.op(c), Op::Mul);
+    assert_eq!(c, 2);
+}
+
+#[test]
+fn graph_pow() {
+    let mut g = Graph::new();
+    let a = g.new_value(2.0);
+    let b = g.pow(a, 3.0);
+
+    assert_eq!(g.data(b), 8.0);
+    assert_eq!(g.grad(b), 0.0);
+    assert_eq!(g.prev(b), vec![a]);
+    assert_eq!(g.op(b), Op::Pow(3.0));
+    assert_eq!(b, 1);
+}
+
+#[test]
+fn graph_relu() {
+    let mut g = Graph::new();
+    let a = g.new_value(2.0);
+    let b = g.relu(a);
+
+    assert_eq!(g.data(b), 2.0);
+    assert_eq!(g.grad(b), 0.0);
+    assert_eq!(g.prev(b), vec![a]);
+    assert_eq!(g.op(b), Op::ReLU);
+    assert_eq!(b, 1);
+
+    let a = g.new_value(-2.0);
+    let b = g.relu(a);
+
+    assert_eq!(g.data(b), 0.0);
 }

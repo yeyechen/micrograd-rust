@@ -3,6 +3,9 @@ pub enum Op {
     #[default]
     None,
     Add,
+    Mul,
+    Pow(f64),
+    ReLU,
 }
 pub struct Value {
     pub data: f64,
@@ -56,14 +59,47 @@ impl Graph {
     }
 
     pub fn add(&mut self, a: usize, b: usize) -> usize {
-        let idx = self.nodes.len();
-        let new_data = self.nodes[a].data + self.nodes[b].data;
         self.nodes.push(Value {
-            data: new_data,
+            data: self.data(a) + self.data(b),
             grad: 0.0,
             prev: vec![a, b],
             op: Op::Add,
         });
-        idx
+
+        self.nodes.len() - 1
+    }
+
+    pub fn mul(&mut self, a: usize, b: usize) -> usize {
+        self.nodes.push(Value {
+            data: self.data(a) * self.data(b),
+            grad: 0.0,
+            prev: vec![a, b],
+            op: Op::Mul,
+        });
+
+        self.nodes.len() - 1
+    }
+
+    pub fn pow(&mut self, a: usize, exp: f64) -> usize {
+        // "only supporting int/float powers for now"
+        self.nodes.push(Value {
+            data: self.data(a).powf(exp),
+            grad: 0.0,
+            prev: vec![a],
+            op: Op::Pow(exp),
+        });
+
+        self.nodes.len() - 1
+    }
+
+    pub fn relu(&mut self, a: usize) -> usize {
+        self.nodes.push(Value {
+            data: self.data(a).max(0.0),
+            grad: 0.0,
+            prev: vec![a],
+            op: Op::ReLU,
+        });
+
+        self.nodes.len() - 1
     }
 }
