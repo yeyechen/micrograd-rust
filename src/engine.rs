@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum Op {
     #[default]
@@ -103,8 +105,27 @@ impl Graph {
         self.nodes.len() - 1
     }
 
+    fn build_topo(&self, topo: &mut Vec<usize>, visited: &mut HashSet<usize>, out: usize) {
+        if !visited.contains(&out) {
+            visited.insert(out);
+            for &child in self.prev(out) {
+                self.build_topo(topo, visited, child);
+            }
+            topo.push(out);
+        }
+    }
+
     pub fn backward(&mut self, out: usize) {
+        let mut topo: Vec<usize> = Vec::new();
+        let mut visited: HashSet<usize> = HashSet::new();
+        self.build_topo(&mut topo, &mut visited, out);
         self.nodes[out].grad = 1.0;
+        for v in topo.iter().rev() {
+            self.backward_step(*v);
+        }
+    }
+
+    fn backward_step(&mut self, out: usize) {
         let out_grad = self.grad(out);
         match self.op(out) {
             Op::None => {}

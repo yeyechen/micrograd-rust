@@ -150,3 +150,38 @@ fn graph_relu_backward() {
     assert_eq!(g.grad(b), 1.0);
     assert_eq!(g.data(b), 0.0);
 }
+
+#[test]
+fn graph_backward_topology() {
+    let mut g = Graph::new();
+    let a = g.new_value(1.0);
+    let b = g.new_value(2.0);
+    let c = g.new_value(3.0);
+    let d = g.mul(a, b);
+    let e = g.add(c, d);
+
+    g.backward(e);
+
+    // d = a * b
+    // e =  c + d
+    // dL/dc = dL/de * 1.0
+    // dL/dd = dL/de * 1.0
+    // dL/db = dL/dd * a = dL/de * a
+    // dL/da = dL/dd * b = dL/de * b
+    assert_eq!(g.grad(a), g.data(b));
+    assert_eq!(g.grad(b), g.data(a));
+    assert_eq!(g.grad(c), 1.0);
+    assert_eq!(g.grad(d), 1.0);
+}
+
+#[test]
+fn graph_backward_diamond() {
+    let mut g = Graph::new();
+    let a = g.new_value(1.0);
+    let b = g.add(a, a);
+
+    g.backward(b);
+
+    assert_eq!(g.grad(b), 1.0);
+    assert_eq!(g.grad(a), 2.0);
+}
