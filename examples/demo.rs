@@ -107,7 +107,7 @@ fn main() {
     y_max += 1.0;
 
     use plotters::prelude::*;
-    let root = BitMapBackend::new("decision.png", (640, 640)).into_drawing_area();
+    let root = BitMapBackend::new("moon_mlp.png", (640, 640)).into_drawing_area();
     root.fill(&WHITE).unwrap();
     let mut chart = ChartBuilder::on(&root)
         .caption("moons decision boundary", ("sans-serif", 20))
@@ -151,5 +151,5 @@ fn main() {
             .unwrap();
     }
     root.present().unwrap();
-    println!("wrote decision.png");
+    println!("wrote moon_mlp.png");
 }
