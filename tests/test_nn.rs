@@ -56,6 +56,9 @@ fn mlp_params_and_forward() {
     let mut g = Graph::new();
     let mlp = MLP::new(&mut g, 2, &[2, 1]);
     assert_eq!(mlp.parameters().len(), 9);
+    for &p in &mlp.parameters() {
+        g.nodes[p].data = 0.0;
+    }
     let x0 = g.new_value(1.0);
     let x1 = g.new_value(2.0);
     let out = mlp.forward(&mut g, &[x0, x1]);

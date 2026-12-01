@@ -1,4 +1,5 @@
 use crate::engine::Graph;
+use rand::{RngExt, rng};
 
 pub trait Module {
     fn zero_grad(&self, g: &mut Graph) {
@@ -10,8 +11,6 @@ pub trait Module {
     fn parameters(&self) -> Vec<usize> {
         Vec::new()
     }
-
-    // todo: should forward() be here too?
 }
 
 pub struct Neuron {
@@ -22,9 +21,10 @@ pub struct Neuron {
 
 impl Neuron {
     pub fn new(g: &mut Graph, nin: usize, nonlin: bool) -> Self {
+        let mut rng = rng();
         let mut w: Vec<usize> = Vec::with_capacity(nin);
         for _ in 0..nin {
-            w.push(g.new_value(0.0));
+            w.push(g.new_value(rng.random_range(-1.0..1.0)));
         }
         Self {
             w,
