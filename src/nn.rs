@@ -45,8 +45,43 @@ impl Neuron {
 
 impl Module for Neuron {
     fn parameters(&self) -> Vec<usize> {
-        let mut p = self.w.clone();
-        p.push(self.b);
-        p
+        let mut params = self.w.clone();
+        params.push(self.b);
+        params
+    }
+}
+
+pub struct Layer {
+    pub neurons: Vec<Neuron>,
+}
+
+impl Layer {
+    pub fn new(g: &mut Graph, nin: usize, nout: usize, nonlin: bool) -> Self {
+        let mut neurons: Vec<Neuron> = Vec::with_capacity(nout);
+        for _ in 0..nout {
+            neurons.push(Neuron::new(g, nin, nonlin));
+        }
+
+        Self { neurons }
+    }
+
+    pub fn forward(&self, g: &mut Graph, x: &[usize]) -> Vec<usize> {
+        let mut out: Vec<usize> = Vec::new();
+        for neuron in &self.neurons {
+            let o = neuron.forward(g, x);
+            out.push(o);
+        }
+        out
+    }
+}
+
+impl Module for Layer {
+    fn parameters(&self) -> Vec<usize> {
+        let mut params: Vec<usize> = Vec::new();
+        for neuron in &self.neurons {
+            let mut np = neuron.parameters();
+            params.append(&mut np);
+        }
+        params
     }
 }
