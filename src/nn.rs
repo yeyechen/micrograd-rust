@@ -10,6 +10,8 @@ pub trait Module {
     fn parameters(&self) -> Vec<usize> {
         Vec::new()
     }
+
+    // todo: should forward() be here too?
 }
 
 pub struct Neuron {
@@ -79,6 +81,42 @@ impl Module for Layer {
     fn parameters(&self) -> Vec<usize> {
         let mut params: Vec<usize> = Vec::new();
         for neuron in &self.neurons {
+            let mut np = neuron.parameters();
+            params.append(&mut np);
+        }
+        params
+    }
+}
+
+pub struct MLP {
+    pub layers: Vec<Layer>,
+}
+
+impl MLP {
+    pub fn new(g: &mut Graph, nin: usize, nouts: &[usize]) -> Self {
+        let mut layers: Vec<Layer> = Vec::new();
+        for (i, &out) in nouts.iter().enumerate() {
+            let nin = if i == 0 { nin } else { nouts[i - 1] };
+            let nonlin = i + 1 != nouts.len();
+            layers.push(Layer::new(g, nin, out, nonlin));
+        }
+
+        MLP { layers }
+    }
+
+    pub fn forward(&self, g: &mut Graph, x: &[usize]) -> Vec<usize> {
+        let mut x = x.to_vec();
+        for layer in &self.layers {
+            x = layer.forward(g, &x);
+        }
+        x
+    }
+}
+
+impl Module for MLP {
+    fn parameters(&self) -> Vec<usize> {
+        let mut params: Vec<usize> = Vec::new();
+        for neuron in &self.layers {
             let mut np = neuron.parameters();
             params.append(&mut np);
         }
