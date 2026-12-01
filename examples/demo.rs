@@ -86,4 +86,70 @@ fn main() {
             );
         }
     }
+
+    // visualize decision boundary -> decision.png (plotters, like demo.ipynb cell 8)
+    let h = 0.25;
+    let (mut x_min, mut x_max, mut y_min, mut y_max) = (
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+    );
+    for xrow in &xs {
+        x_min = x_min.min(xrow[0]);
+        x_max = x_max.max(xrow[0]);
+        y_min = y_min.min(xrow[1]);
+        y_max = y_max.max(xrow[1]);
+    }
+    x_min -= 1.0;
+    x_max += 1.0;
+    y_min -= 1.0;
+    y_max += 1.0;
+
+    use plotters::prelude::*;
+    let root = BitMapBackend::new("decision.png", (640, 640)).into_drawing_area();
+    root.fill(&WHITE).unwrap();
+    let mut chart = ChartBuilder::on(&root)
+        .caption("moons decision boundary", ("sans-serif", 20))
+        .build_cartesian_2d(x_min..x_max, y_min..y_max)
+        .unwrap();
+    chart.configure_mesh().draw().unwrap();
+
+    let nx = ((x_max - x_min) / h).ceil() as usize;
+    let ny = ((y_max - y_min) / h).ceil() as usize;
+    for ix in 0..nx {
+        for iy in 0..ny {
+            let gx = x_min + (ix as f64 + 0.5) * h;
+            let gy = y_min + (iy as f64 + 0.5) * h;
+            let x0 = g.new_value(gx);
+            let x1 = g.new_value(gy);
+            let out = model.forward(&mut g, &[x0, x1])[0];
+            let col = if g.data(out) > 0.0 {
+                BLUE.mix(0.2).filled()
+            } else {
+                RED.mix(0.2).filled()
+            };
+            chart
+                .draw_series(std::iter::once(Rectangle::new(
+                    [
+                        (x_min + ix as f64 * h, y_min + iy as f64 * h),
+                        (x_min + (ix + 1) as f64 * h, y_min + (iy + 1) as f64 * h),
+                    ],
+                    col,
+                )))
+                .unwrap();
+        }
+    }
+    for (xrow, yi) in xs.iter().zip(ys.iter()) {
+        let col = if *yi > 0.0 {
+            BLUE.filled()
+        } else {
+            RED.filled()
+        };
+        chart
+            .draw_series(std::iter::once(Circle::new((xrow[0], xrow[1]), 5, col)))
+            .unwrap();
+    }
+    root.present().unwrap();
+    println!("wrote decision.png");
 }
