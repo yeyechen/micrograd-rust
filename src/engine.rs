@@ -105,6 +105,21 @@ impl Graph {
         self.nodes.len() - 1
     }
 
+    pub fn neg(&mut self, a: usize) -> usize {
+        let m = self.new_value(-1.0);
+        self.mul(a, m)
+    }
+
+    pub fn sub(&mut self, a: usize, b: usize) -> usize {
+        let neg_b = self.neg(b);
+        self.add(a, neg_b)
+    }
+
+    pub fn div(&mut self, a: usize, b: usize) -> usize {
+        let d = self.pow(b, -1.0);
+        self.mul(a, d)
+    }
+
     fn build_topo(&self, topo: &mut Vec<usize>, visited: &mut HashSet<usize>, out: usize) {
         if !visited.contains(&out) {
             visited.insert(out);

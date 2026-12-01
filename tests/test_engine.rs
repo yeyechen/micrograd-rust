@@ -152,6 +152,41 @@ fn graph_relu_backward() {
 }
 
 #[test]
+fn graph_neg_backward() {
+    let mut g = Graph::new();
+    let a = g.new_value(2.0);
+    let b = g.neg(a);
+    assert_eq!(g.data(b), -2.0);
+    g.backward(b);
+    assert_eq!(g.grad(a), -1.0);
+    assert_eq!(g.grad(b), 1.0);
+}
+
+#[test]
+fn graph_sub_backward() {
+    let mut g = Graph::new();
+    let a = g.new_value(3.0);
+    let b = g.new_value(2.0);
+    let c = g.sub(a, b);
+    assert_eq!(g.data(c), 1.0);
+    g.backward(c);
+    assert_eq!(g.grad(a), 1.0);
+    assert_eq!(g.grad(b), -1.0);
+}
+
+#[test]
+fn graph_div_backward() {
+    let mut g = Graph::new();
+    let a = g.new_value(6.0);
+    let b = g.new_value(2.0);
+    let c = g.div(a, b);
+    assert_eq!(g.data(c), 3.0);
+    g.backward(c);
+    assert_eq!(g.grad(a), 0.5);
+    assert_eq!(g.grad(b), -1.5);
+}
+
+#[test]
 fn graph_backward_topology() {
     let mut g = Graph::new();
     let a = g.new_value(1.0);
@@ -210,4 +245,52 @@ fn graph_sanity_check() {
     g.backward(y);
     assert_eq!(g.data(y), -20.0);
     assert_eq!(g.grad(x), 46.0);
+}
+
+#[test]
+fn graph_more_ops() {
+    let mut g = Graph::new();
+    let a = g.new_value(-4.0);
+    let b = g.new_value(2.0);
+    let one = g.new_value(1.0);
+    let two = g.new_value(2.0);
+    let three = g.new_value(3.0);
+    let ten = g.new_value(10.0);
+
+    let c = g.add(a, b);
+    let b3 = g.pow(b, 3.0);
+    let ab = g.mul(a, b);
+    let d = g.add(ab, b3);
+    // c += c + 1
+    let t1 = g.add(c, one);
+    let c = g.add(c, t1);
+    // c += 1 + c + (-a)
+    let na = g.neg(a);
+    let t2 = g.add(one, c);
+    let t3 = g.add(t2, na);
+    let c = g.add(c, t3);
+    // d += d * 2 + relu(b + a)
+    let d2 = g.mul(d, two);
+    let ba = g.add(b, a);
+    let bar = g.relu(ba);
+    let t4 = g.add(d2, bar);
+    let d = g.add(d, t4);
+    // d += 3 * d + relu(b - a)
+    let d3 = g.mul(three, d);
+    let bma = g.sub(b, a);
+    let bmar = g.relu(bma);
+    let t5 = g.add(d3, bmar);
+    let d = g.add(d, t5);
+    // e = c - d, f = e^2, gg = f/2 + 10/f
+    let e = g.sub(c, d);
+    let f = g.pow(e, 2.0);
+    let g1 = g.div(f, two);
+    let t6 = g.div(ten, f);
+    let gg = g.add(g1, t6);
+
+    g.backward(gg);
+    let tol = 1e-6;
+    assert!((g.data(gg) - 24.70408163265306).abs() < tol);
+    assert!((g.grad(a) - 138.83381924198252).abs() < tol);
+    assert!((g.grad(b) - 645.5772594752186).abs() < tol);
 }
