@@ -185,3 +185,29 @@ fn graph_backward_diamond() {
     assert_eq!(g.grad(b), 1.0);
     assert_eq!(g.grad(a), 2.0);
 }
+
+#[test]
+fn graph_sanity_check() {
+    let mut g = Graph::new();
+    let x = g.new_value(-4.0);
+    let two = g.new_value(2.0);
+    // z = 2*x + 2 + x
+    let t1 = g.mul(two, x);
+    let t2 = g.add(t1, two);
+    let z = g.add(t2, x);
+    // q = relu(z) + z*x
+    let zr = g.relu(z);
+    let t3 = g.mul(z, x);
+    let q = g.add(zr, t3);
+    // h = relu(z*z)
+    let t4 = g.mul(z, z);
+    let h = g.relu(t4);
+    // y = h + q + q*x
+    let t5 = g.add(h, q);
+    let t6 = g.mul(q, x);
+    let y = g.add(t5, t6);
+
+    g.backward(y);
+    assert_eq!(g.data(y), -20.0);
+    assert_eq!(g.grad(x), 46.0);
+}
